@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chroma Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1020; --card: #141a2e; --card-alt: #1a2240;
+      --gold: #e8c547; --cream: #f4efe4; --teal: #7dd3c0;
+      --muted: rgba(244,239,228,0.6); --radius: 20px;
+      --glow: 0 0 40px rgba(232,197,71,0.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--cream); min-height: 100vh; }
+    h1, h2 { font-family: 'Fraunces', serif; font-weight: 600; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+    header { text-align: center; margin-bottom: 2.5rem; }
+    header h1 { font-size: 2rem; color: var(--gold); margin-bottom: 0.35rem; }
+    header p { color: var(--muted); }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin-bottom: 2rem;
+    }
+    .btn {
+      padding: 0.7rem 1.4rem; border-radius: 999px; border: none; cursor: pointer;
+      font-family: inherit; font-weight: 600; font-size: 0.9rem; transition: all 0.2s;
+    }
+    .btn-gold { background: var(--gold); color: var(--bg); }
+    .btn-gold:hover { box-shadow: 0 4px 20px rgba(232,197,71,0.35); transform: translateY(-1px); }
+    .btn-ghost { background: var(--card-alt); color: var(--cream); border: 1px solid rgba(244,239,228,0.1); }
+    .btn-ghost:hover { border-color: var(--teal); }
+
+    .palette {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 2rem;
+    }
+    @media (max-width: 700px) { .palette { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 400px) { .palette { grid-template-columns: 1fr; } }
+
+    .swatch {
+      border-radius: var(--radius); overflow: hidden;
+      background: var(--card); border: 1px solid rgba(232,197,71,0.08);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .swatch:hover { transform: translateY(-3px); box-shadow: var(--glow); }
+    .swatch-color {
+      height: 120px; cursor: pointer; position: relative;
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.5rem;
+    }
+    .swatch-color.locked::after {
+      content: '🔒'; position: absolute; top: 0.5rem; right: 0.5rem; font-size: 0.85rem;
+    }
+    .swatch-info { padding: 1rem; }
+    .swatch-hex {
+      font-family: monospace; font-size: 0.95rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .swatch-actions { display: flex; gap: 0.5rem; margin-top: 0.65rem; }
+    .swatch-btn {
+      flex: 1; padding: 0.4rem; border-radius: 8px; border: 1px solid rgba(244,239,228,0.1);
+      background: var(--card-alt); color: var(--muted); cursor: pointer; font-size: 0.75rem;
+      font-family: inherit; transition: all 0.15s;
+    }
+    .swatch-btn:hover { color: var(--teal); border-color: var(--teal); }
+    .swatch-btn.active { color: var(--gold); border-color: var(--gold); }
+
+    .panel {
+      background: var(--card); border-radius: var(--radius); padding: 1.75rem;
+      border: 1px solid rgba(232,197,71,0.08); margin-bottom: 1.5rem;
+    }
+    .panel h2 { font-size: 1.15rem; color: var(--teal); margin-bottom: 1rem; }
+
+    .contrast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+    .contrast-item {
+      background: var(--card-alt); border-radius: 14px; padding: 1rem; text-align: center;
+    }
+    .contrast-preview {
+      padding: 1rem; border-radius: 10px; margin-bottom: 0.75rem; font-weight: 600; font-size: 0.9rem;
+    }
+    .contrast-badge {
+      display: inline-block; padding: 0.25rem 0.6rem; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    }
+    .pass { background: rgba(125,211,192,0.2); color: var(--teal); }
+    .fail { background: rgba(248,113,113,0.2); color: #f87171; }
+
+    .export-box {
+      background: var(--card-alt); border-radius: 14px; padding: 1.25rem;
+      font-family: monospace; font-size: 0.85rem; line-height: 1.7;
+      color: var(--teal); white-space: pre-wrap; word-break: break-all;
+      border: 1px solid rgba(125,211,192,0.15); max-height: 200px; overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--card-alt);
+      color: var(--teal); padding: 0.75rem 1.25rem; border-radius: 12px;
+      border: 1px solid rgba(125,211,192,0.3); font-size: 0.88rem;
+      opacity: 0; transform: translateY(10px); transition: all 0.3s; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    input[type="color"] {
+      position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Chroma Studio</h1>
+      <p>Generate harmonious palettes · check contrast · export CSS</p>
+    </header>
+
+    <div class="controls">
+      <button class="btn btn-gold" onclick="generatePalette()">Generate Palette</button>
+      <button class="btn btn-ghost" onclick="generatePalette(true)">Shuffle Unlocked</button>
+      <button class="btn btn-ghost" onclick="copyCSS()">Copy CSS Variables</button>
+    </div>
+
+    <div class="palette" id="palette"></div>
+
+    <div class="panel">
+      <h2>WCAG Contrast Checker</h2>
+      <div class="contrast-grid" id="contrast"></div>
+    </div>
+
+    <div class="panel">
+      <h2>CSS Export</h2>
+      <div class="export-box" id="export"></div>
+    </div>
+  </div>
+
+  <input type="color" id="color-picker">
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'chroma-studio-palette';
+    const SEED = ['#0b1020', '#141a2e', '#e8c547', '#7dd3c0', '#f4efe4'];
+    let colors = [];
+    let locked = [false, false, false, false, false];
+    let editingIndex = -1;
+
+    function load() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved);
+        colors = data.colors;
+        locked = data.locked;
+      } else {
+        colors = [...SEED];
+      }
+      render();
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ colors, locked }));
+    }
+
+    function randomColor() {
+      const h = Math.floor(Math.random() * 360);
+      const s = 45 + Math.floor(Math.random() * 35);
+      const l = 35 + Math.floor(Math.random() * 30);
+      return hslToHex(h, s, l);
+    }
+
+    function hslToHex(h, s, l) {
+      s /= 100; l /= 100;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => {
+        const k = (n + h / 30) % 12;
+        return l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      };
+      const r = Math.round(f(0) * 255), g = Math.round(f(8) * 255), b = Math.round(f(4) * 255);
+      return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function luminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const [rs, gs, bs] = [r, g, b].map(c => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+    }
+
+    function contrast(c1, c2) {
+      const l1 = luminance(c1), l2 = luminance(c2);
+      const lighter = Math.max(l1, l2), darker = Math.min(l1, l2);
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    function textColor(bg) {
+      return luminance(bg) > 0.4 ? '#0b1020' : '#f4efe4';
+    }
+
+    function generatePalette(partial = false) {
+      if (!partial) locked = locked.map(() => false);
+      colors = colors.map((c, i) => (partial && locked[i]) ? c : randomColor());
+      if (!partial && colors.length === 0) colors = SEED.map(() => randomColor());
+      save(); render();
+    }
+
+    function toggleLock(i) {
+      locked[i] = !locked[i];
+      save(); render();
+    }
+
+    function copyHex(hex) {
+      navigator.clipboard.writeText(hex).then(() => toast('Copied ' + hex));
+    }
+
+    function openPicker(i) {
+      editingIndex = i;
+      const picker = document.getElementById('color-picker');
+      picker.value = colors[i];
+      picker.click();
+    }
+
+    function getCSS() {
+      return colors.map((c, i) => `  --color-${i + 1}: ${c};`).join('\n');
+    }
+
+    function copyCSS() {
+      const css = `:root {\n${getCSS()}\n}`;
+      navigator.clipboard.writeText(css).then(() => toast('CSS variables copied'));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function render() {
+      document.getElementById('palette').innerHTML = colors.map((c, i) => `
+        <div class="swatch">
+          <div class="swatch-color ${locked[i] ? 'locked' : ''}" style="background:${c}" onclick="openPicker(${i})"></div>
+          <div class="swatch-info">
+            <div class="swatch-hex">
+              <span>${c.toUpperCase()}</span>
+            </div>
+            <div class="swatch-actions">
+              <button class="swatch-btn" onclick="copyHex('${c}')">Copy</button>
+              <button class="swatch-btn ${locked[i] ? 'active' : ''}" onclick="toggleLock(${i})">${locked[i] ? 'Unlock' : 'Lock'}</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('export').textContent = `:root {\n${getCSS()}\n}`;
+
+      const pairs = [];
+      for (let i = 0; i < colors.length; i++) {
+        for (let j = i + 1; j < colors.length; j++) {
+          pairs.push({ fg: colors[i], bg: colors[j], ratio: contrast(colors[i], colors[j]) });
+          pairs.push({ fg: colors[j], bg: colors[i], ratio: contrast(colors[j], colors[i]) });
+        }
+      }
+      pairs.sort((a, b) => b.ratio - a.ratio);
+      const top = pairs.slice(0, 6);
+
+      document.getElementById('contrast').innerHTML = top.map(p => {
+        const aa = p.ratio >= 4.5;
+        const aaa = p.ratio >= 7;
+        return `
+          <div class="contrast-item">
+            <div class="contrast-preview" style="background:${p.bg};color:${p.fg}">
+              Sample Text
+            </div>
+            <div style="font-size:0.82rem;color:var(--muted);margin-bottom:0.5rem">${p.ratio.toFixed(2)}:1</div>
+            <span class="contrast-badge ${aa ? 'pass' : 'fail'}">AA ${aa ? '✓' : '✗'}</span>
+            <span class="contrast-badge ${aaa ? 'pass' : 'fail'}" style="margin-left:0.35rem">AAA ${aaa ? '✓' : '✗'}</span>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('color-picker').addEventListener('input', e => {
+      if (editingIndex >= 0) {
+        colors[editingIndex] = e.target.value;
+        save(); render();
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>
